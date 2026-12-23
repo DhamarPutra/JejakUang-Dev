@@ -3,8 +3,8 @@
     "short_name": "JejakUang",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0f1115",
-    "theme_color": "#111111",
+    "background_color": "#f2f6fc",
+    "theme_color": "#ffffff",
     "icons": [
         {
             "src": "./icons/icon192.png",

@@ -1,310 +1,88 @@
-import type { FormEvent, ChangeEvent } from "react";
-import { useId, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useStore } from "../storeContext";
+import { makeId, OTHER_TAG } from "../finance/data";
+import { formatRupiahInput, idr, parseRupiahInput, todayISO } from "../utils/format";
+import type { Txn, TxType } from "../types";
 import Swal from "sweetalert2";
-import { useStore } from "../store";
-import {
-  formatRupiahInput,
-  parseRupiahInput,
-  todayISO,
-} from "../utils/format";
-import type { Alokasi } from "../types";
-
-type Tipe = "masuk" | "keluar" | "alokasi";
-
-function uuid() {
-  return (crypto as any)?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
-}
 
 export default function AddTxn() {
+  const { id } = useParams();
+  return <TransactionForm key={id ?? "new"} id={id} />;
+}
+
+function TransactionForm({id}: {id?: string}) {
   const store = useStore();
-
-  const idTanggal = useId();
-  const idTipe = useId();
-  const idAlokasi = useId();
-  const idAlokasiDari = useId(); // New ID for "Dari"
-  const idAlokasiKe = useId(); // New ID for "Ke"
-  const idNominal = useId();
-  const idKet = useId();
-  const idPlanned = useId();
-
-  const [tanggal, setTanggal] = useState(todayISO());
-  const [tipe, setTipe] = useState<Tipe>("masuk");
-  const [alokasi, setAlokasi] = useState<Alokasi>("cash");
-  
-  // New state for Allocation mode
-  const [alokasiDari, setAlokasiDari] = useState<Alokasi>("-");
-  const [alokasiKe, setAlokasiKe] = useState<Alokasi>("-");
-
-  const [nominalRaw, setNominalRaw] = useState("");
-  const [keterangan, setKeterangan] = useState("");
-  const [isPlanned, setIsPlanned] = useState(false);
-
-  const nominalNum = parseRupiahInput(nominalRaw);
-  const nominalDisplay = nominalRaw ? formatRupiahInput(nominalNum) : "";
-
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!nominalNum) {
-      await Swal.fire({
-        icon: "warning",
-        title: "Perhatian",
-        text: "Nominal harus diisi",
-      });
-      return;
-    }
-
-    if (tipe === "alokasi") {
-      // Validasi source != dest
-      if (alokasiDari === alokasiKe) {
-        await Swal.fire({
-          icon: "warning",
-          title: "Perhatian",
-          text: "Akun asal dan tujuan tidak boleh sama",
-        });
-        return;
-      }
-
-      // Create 2 transactions
-      // 1. Keluar dari 'Dari'
-      store.add({
-        id: uuid(),
-        tanggal,
-        tipe: "keluar",
-        nominal: nominalNum,
-        keterangan: keterangan.trim() ? `Transfer ke ${getLabel(alokasiKe)}: ${keterangan}` : `Transfer ke ${getLabel(alokasiKe)}`,
-        dihapus: false,
-        isPlanned,
-        alokasi: alokasiDari,
-      });
-
-      // 2. Masuk ke 'Ke'
-      store.add({
-        id: uuid(),
-        tanggal,
-        tipe: "masuk",
-        nominal: nominalNum,
-        keterangan: keterangan.trim() ? `Terima dari ${getLabel(alokasiDari)}: ${keterangan}` : `Terima dari ${getLabel(alokasiDari)}`,
-        dihapus: false,
-        isPlanned,
-        alokasi: alokasiKe,
-      });
-
-    } else {
-      // Normal transaction
-      store.add({
-        id: uuid(),
-        tanggal,
-        tipe,
-        nominal: nominalNum,
-        keterangan: keterangan.trim() || undefined,
-        dihapus: false,
-        isPlanned,
-        alokasi,
-      });
-    }
-
-    setNominalRaw("");
-    setKeterangan("");
-    
-    Swal.fire({
-      icon: "success",
-      title: "Berhasil",
-      text: tipe === "alokasi" ? "Transfer berhasil dicatat" : "Transaksi ditambahkan",
-      timer: 1500,
-      showConfirmButton: false,
-    });
-  };
-
-  const onChangeTipe = (e: ChangeEvent<HTMLSelectElement>) =>
-    setTipe(e.target.value as Tipe);
-
-  const onChangeNominal = (e: ChangeEvent<HTMLInputElement>) =>
-    setNominalRaw(e.target.value);
-
-  const getLabel = (id: string) => store.allocations.find(a => a.id === id)?.label || id;
-
-  const renderAllocationOptions = (isOut: boolean) => {
-    return store.allocations
-      .filter((item) => !item.routineAmount || item.routineAmount === 0)
-      .map((item) => {
-        const saldo = store.byAccount(false)[item.id]?.sisa || 0;
-        // Logic for disabling if saldo not enough only valid if this is the SOURCE (KELUAR) account
-        // Assuming user wants validation. Original code had it.
-        const notEnough = isOut && nominalNum > 0 && saldo < nominalNum;
-        
-        return (
-          <option key={item.id} value={item.id} disabled={notEnough}>
-            {item.label}
-            {isOut && nominalNum > 0
-              ? ` (Saldo: Rp${saldo.toLocaleString("id-ID")})`
-              : ""}
-          </option>
-        );
-      })
-  };
-
-  const getSaldo = (id: string) => store.byAccount(false)[id]?.sisa || 0;
-
-  let maxSaldo = Infinity;
-  if (tipe === "keluar") {
-    maxSaldo = getSaldo(alokasi);
-  } else if (tipe === "alokasi") {
-    // If "-" is selected, treat as 0 or handle effectively
-    if (alokasiDari === "-") maxSaldo = 0;
-    else maxSaldo = getSaldo(alokasiDari);
+  const navigate = useNavigate();
+  const selected = store.txns.find(t => t.id === id);
+  const pair = selected?.transferId ? store.txns.filter(t => t.transferId === selected.transferId) : [];
+  const accounts = store.allocations.filter(a => !a.archived || a.id === selected?.alokasi || pair.some(t => t.alokasi === a.id));
+  const defaultAccount = store.allocations.find(a => a.id === "cash" && !a.archived)?.id ?? store.allocations.find(a => !a.archived)?.id ?? "";
+  const [tanggal,setTanggal] = useState(selected?.tanggal ?? todayISO());
+  const [tipe,setTipe] = useState<TxType>(selected?.transferId ? "alokasi" : selected?.tipe ?? "masuk");
+  const [alokasi,setAlokasi] = useState(selected?.alokasi ?? defaultAccount);
+  const [dari,setDari] = useState(pair.find(t => t.tipe === "keluar")?.alokasi ?? "");
+  const [ke,setKe] = useState(pair.find(t => t.tipe === "masuk")?.alokasi ?? "");
+  const [nominal,setNominal] = useState(selected ? String(selected.nominal) : "");
+  const [keterangan,setKeterangan] = useState(selected?.keterangan ?? "");
+  const [planned,setPlanned] = useState(selected?.isPlanned ?? false);
+  const [tag,setTag] = useState(selected?.tagId ?? OTHER_TAG);
+  const [oneOff,setOneOff] = useState(selected?.isOneOff ?? false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const amount = parseRupiahInput(nominal);
+  const source = tipe === "alokasi" ? dari : alokasi;
+  const previousOut = (pair.length ? pair : selected ? [selected] : []).find(t => !t.isPlanned && !t.dihapus && t.tipe === "keluar" && t.alokasi === source)?.nominal ?? 0;
+  const limit = store.availableAccount(source)+previousOut;
+  const over = tipe !== "masuk" && amount > limit;
+  const billPayment = !!selected?.billPaymentId;
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!amount || !tanggal || !source || (tipe === "alokasi" && (!ke || ke === dari))) {setError("Lengkapi transaksi dan pilih akun yang berbeda untuk transfer.");return;}
+    setBusy(true);setError("");
+    try {
+      const base = {tanggal,nominal:amount,keterangan:keterangan.trim() || undefined,dihapus:false,isPlanned:planned,tagId:tag,isOneOff:tipe==="keluar"&&oneOff};
+      let items: Txn[];
+      if (tipe === "alokasi") {
+        const transferId = selected?.transferId ?? makeId();
+        items = [
+          {...base,id:makeId(),tipe:"keluar",alokasi:dari,transferId},
+          {...base,id:makeId(),tipe:"masuk",alokasi:ke,transferId},
+        ];
+      } else items = [{...base,id:makeId(),tipe,alokasi}];
+      await store.saveTransaction(items,id);
+      setTanggal(todayISO());setTipe("masuk");setAlokasi(defaultAccount);setDari("");setKe("");setNominal("");setKeterangan("");setPlanned(false);setTag(OTHER_TAG);setOneOff(false);
+      if(id)navigate("/JejakUang/laporan");
+      void Swal.fire({icon:"success",title:"Berhasil",text:id?"Transaksi diperbarui":"Transaksi ditambahkan",timer:1200,showConfirmButton:false});
+    } catch(e){setError(e instanceof Error ? e.message : "Penyimpanan gagal.");}
+    finally{setBusy(false);}
   }
-
-  const isOverLimit = nominalNum > maxSaldo;
-
-  return (
-    <div className="container">
-      <form
-        className="card form-card"
-        onSubmit={onSubmit}
-        style={{ display: "grid", gap: 12 }}
-      >
-        {/* SEMUA field dibungkus field-group */}
-        <div className="field-group">
-          <div className="field-row-2">
-            <div className="field">
-              <label htmlFor={idTanggal}>Tanggal</label>
-              <input
-                id={idTanggal}
-                type="date"
-                value={tanggal}
-                max={todayISO()}
-                onChange={(e) => setTanggal(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor={idTipe}>Tipe</label>
-              <select id={idTipe} value={tipe} onChange={onChangeTipe}>
-                <option value="masuk">Masuk</option>
-                <option value="keluar">Keluar</option>
-                <option value="alokasi">Alokasi</option>
-              </select>
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor={idNominal}>Nominal</label>
-            <input
-              id={idNominal}
-              inputMode="numeric"
-              placeholder="Rp0"
-              value={nominalDisplay}
-              onChange={onChangeNominal}
-              onBlur={onChangeNominal}
-              style={isOverLimit ? { borderColor: "#ef4444" } : {}}
-            />
-            {isOverLimit && (
-              <div style={{ color: "#ef4444", fontSize: "12px", marginTop: "4px" }}>
-                Saldo tidak mencukupi (Max: Rp{maxSaldo.toLocaleString("id-ID")})
-              </div>
-            )}
-          </div>
-
-          {tipe === "alokasi" ? (
-             <div className="field-row-2">
-               <div className="field">
-                 <label htmlFor={idAlokasiDari}>Dari (Sumber)</label>
-                 <select
-                   id={idAlokasiDari}
-                   value={alokasiDari}
-                   onChange={(e) => setAlokasiDari(e.target.value as Alokasi)}
-                 >
-                  <option value="-" hidden>-</option>
-                   {renderAllocationOptions(true)}
-                 </select>
-               </div>
-               <div className="field">
-                 <label htmlFor={idAlokasiKe}>Ke (Tujuan)</label>
-                 <select
-                   id={idAlokasiKe}
-                   value={alokasiKe}
-                   onChange={(e) => setAlokasiKe(e.target.value as Alokasi)}
-                 >
-                  <option value="-" hidden>-</option>
-                    {store.allocations
-                      .filter((item) => !item.routineAmount || item.routineAmount === 0)
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label}
-                        </option>
-                      ))}
-                 </select>
-               </div>
-             </div>
-          ) : (
-            <div className="field">
-              <label htmlFor={idAlokasi}>Alokasi</label>
-              <select
-                id={idAlokasi}
-                value={alokasi}
-                onChange={(e) => setAlokasi(e.target.value as Alokasi)}
-              >
-                {store.allocations
-                  .filter((item) => !item.routineAmount || item.routineAmount === 0)
-                  .map((item) => {
-                  const saldo = store.byAccount(false)[item.id]?.sisa || 0;
-                  const notEnough =
-                    tipe === "keluar" && nominalNum > 0 && saldo < nominalNum;
-
-                  return (
-                    <option key={item.id} value={item.id} disabled={notEnough}>
-                      {item.label}
-                      {tipe === "keluar" && nominalNum > 0
-                        ? ` (Saldo: Rp${saldo.toLocaleString("id-ID")})`
-                        : ""}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          )}
-
-          <div className="field">
-            <label htmlFor={idKet}>Keterangan</label>
-            <textarea
-              id={idKet}
-              rows={3}
-              placeholder="Catatan (opsional)"
-              value={keterangan}
-              onChange={(e) => setKeterangan(e.target.value)}
-            />
-          </div>
-          <div className="field" style={{ alignItems: "center" }}>
-            <div className="field">
-              <label
-                htmlFor={idPlanned}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  cursor: "pointer",
-                  fontSize: "14px",
-                }}
-              >
-                <input
-                  id={idPlanned}
-                  type="checkbox"
-                  checked={isPlanned}
-                  onChange={(e) => setIsPlanned(e.target.checked)}
-                  style={{
-                    width: 16,
-                    height: 16,
-                    accentColor: "#2b6ef6",            
-                  }}
-                />
-                Akan datang
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <button className="primary" type="submit" disabled={!nominalNum || (isOverLimit && !isPlanned)}>
-          Simpan Transaksi
-        </button>
-      </form>
-    </div>
-  );
+  if (id && (!selected || selected.dihapus)) return <div className="container"><p>Transaksi tidak tersedia.</p><button className="secondary" onClick={()=>navigate("/JejakUang/laporan")}>Kembali ke laporan</button></div>;
+  return <div className="container">
+    <form className="card form-card form-stack" onSubmit={submit}>
+      <h2 className="section-title">{id?"Edit transaksi":"Tambah transaksi"}</h2>
+      <div className="field-row-2">
+        <label>Tanggal<input type="date" required value={tanggal} max={planned ? undefined : todayISO()} onChange={e=>setTanggal(e.target.value)}/></label>
+        <label>Tipe<select value={tipe} disabled={billPayment || !!selected?.transferId} onChange={e=>setTipe(e.target.value as TxType)}>
+          <option value="masuk">Masuk</option><option value="keluar">Keluar</option><option value="alokasi">Transfer alokasi</option>
+        </select></label>
+      </div>
+      <label>Nominal<input inputMode="numeric" required placeholder="Rp 0" value={nominal ? formatRupiahInput(amount) : ""} onChange={e=>setNominal(e.target.value)} /></label>
+      {over && !planned && <p className="error-text">Saldo tersedia {idr.format(Math.max(0,limit))}.</p>}
+      {tipe === "alokasi" ? <div className="field-row-2">
+        <label>Dari<select required value={dari} onChange={e=>setDari(e.target.value)}><option value="">Pilih akun</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+        <label>Ke<select required value={ke} onChange={e=>setKe(e.target.value)}><option value="">Pilih akun</option>{accounts.filter(a=>a.id!==dari).map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+      </div> : <>
+        <label>Alokasi<select required value={alokasi} onChange={e=>setAlokasi(e.target.value)}>{accounts.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+        <label>Tag<select value={tag} onChange={e=>setTag(e.target.value)}>{store.tags.filter(t=>!t.archived||t.id===tag).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      </>}
+      <label>Keterangan<textarea rows={3} placeholder="Catatan (opsional)" value={keterangan} onChange={e=>setKeterangan(e.target.value)}/></label>
+      {tipe==="keluar"&&!billPayment&&<label className="checkbox-label"><input type="checkbox" checked={oneOff} onChange={e=>setOneOff(e.target.checked)}/> Pengeluaran sekali waktu</label>}
+      <label className="checkbox-label"><input type="checkbox" checked={planned} disabled={billPayment} onChange={e=>{setPlanned(e.target.checked);if(!e.target.checked&&tanggal>todayISO())setTanggal(todayISO());}}/> Akan datang</label>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <button className="primary" type="submit" disabled={busy||!amount||(over&&!planned)}>{busy?"Menyimpan…":id?"Simpan perubahan":"Simpan transaksi"}</button>
+      {id && <button className="secondary" type="button" onClick={()=>navigate("/JejakUang/laporan")}>Batal</button>}
+    </form>
+  </div>;
 }

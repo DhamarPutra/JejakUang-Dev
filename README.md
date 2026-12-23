@@ -4,7 +4,7 @@
 
 ![Jejak Uang Banner](https://github.com/DhamarPutra/JejakUang/blob/main/assets/img/home.png?raw=true)
 
-Aplikasi ini dibuat menggunakan stack modern **React + TypeScript + Zustand** untuk performa maksimal. Fokus utama aplikasi ini adalah kemudahan penggunaan (mobile-first), kecepatan, dan privasi data (semua data tersimpan lokal di perangkat Anda).
+Aplikasi ini dibuat dengan **React, TypeScript, React Context dan localStorage**. Fokus utama aplikasi ini adalah kemudahan penggunaan (mobile-first), kecepatan, dan privasi data.
 
 ---
 
@@ -14,7 +14,7 @@ Aplikasi ini dibuat menggunakan stack modern **React + TypeScript + Zustand** un
 - **Pemasukan & Pengeluaran**: Catat arus kas Anda dengan cepat.
 - **Support Keterangan**: Tambahkan catatan untuk setiap transaksi.
 - **Prediksi Saldo**: Tandai transaksi sebagai "akan datang" untuk melihat estimasi saldo di masa depan.
-- **Offline First**: Awalnya tanpa internet? Tidak masalah. Data akan disinkronkan saat Anda kembali online (local storage).
+- **Offline First**: Setelah aplikasi pertama kali dimuat dan cache selesai, data finansial dapat dibuat, dibaca, diedit, serta dihapus tanpa internet. Data tersimpan langsung di localStorage, dengan backup JSON untuk pemindahan perangkat.
 
 ### 2. Manajemen Alokasi (Dompet)
 - **Multi-Akun**: Kelola saldo terpisah untuk Cash, Bank (BCA, SeaBank), E-Wallet (GoPay), dan lainnya.
@@ -28,6 +28,14 @@ Aplikasi ini dibuat menggunakan stack modern **React + TypeScript + Zustand** un
 - **Grafik Interaktif**: Visualisasikan tren pemasukan, pengeluaran, dan sisa saldo harian.
 - **Ringkasan Saldo**: Lihat total aset dan sisa saldo per akun secara real-time.
 - **Filter Canggih**: Filter berdasarkan tanggal, tipe transaksi, dan periode.
+- **Tags & Pie Chart**: Kategorikan pengeluaran, kelola tag sendiri, dan tampilkan persentase serta nominal per kategori.
+
+### Rencana & Financial Intelligence
+
+- **Financial Goals**: Kelola target tabungan, kontribusi, penarikan dan progres tanpa mencatat kontribusi sebagai pengeluaran.
+- **Subs/Bills Manager**: Kelola tagihan bulanan atau tahunan. Tanggal saat rutinitas pertama dicatat menjadi tanggal jatuh tempo acuan. Pembayaran yang dicatat memperbarui saldo dan jadwal berikutnya.
+- **Financial Intelligence**: Health Score, Spending Insight, Lifestyle Inflation dan asisten tanya jawab bahasa Indonesia berjalan di Web Worker menggunakan perhitungan, model statistik dan classifier Naive Bayes buatan sendiri. Data keuangan tidak dikirim ke API pihak ketiga.
+- **Backup**: Ekspor dan impor JSON mencakup transaksi, akun, tags, goals, bills, pembayaran dan pembelajaran asisten. Format penyimpanan lama dimigrasikan di perangkat.
 
 ### 4. Kritik & Saran [BARU]
 - **Feedback Langsung**: Kirim masukan, kritik, atau saran pengembangan langsung dari aplikasi.
@@ -70,12 +78,14 @@ Aplikasi ini dapat diinstal langsung ke HP Anda tanpa melalui Play Store (lebih 
 
 Project ini dibangun dengan cinta menggunakan:
 
-- **React 18** + **TypeScript**: Untuk UI yang responsif dan kode yang aman.
+- **React 19** + **TypeScript**: Untuk UI yang responsif dan kode yang aman.
 - **Vite**: Build tool super cepat.
-- **Zustand**: State management yang ringan dan powerful.
+- **React Context + localStorage**: Penyimpanan finansial lokal dan state React.
 - **Recharts**: Library grafik yang cantik.
 - **PWA (Vite Plugin PWA)**: Kemampuan offline dan instalasi.
 - **CSS Modules / Custom CSS**: Desain mobile-first yang presisi.
+
+Detail pengembangan dan uji penerimaan: [PLAN.md](PLAN.md). Jalankan `npm run test:finance`, `npm run lint` dan `npm run build` untuk verifikasi.
 
 ---
 

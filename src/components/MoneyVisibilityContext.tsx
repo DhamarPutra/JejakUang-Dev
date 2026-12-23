@@ -1,11 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-
-type MoneyVisibilityCtx = {
-  show: boolean;
-  toggle: () => void;
-};
-
-const MoneyVisibility = createContext<MoneyVisibilityCtx | null>(null);
+import { useState, type ReactNode } from "react";
+import { MoneyVisibility } from "./moneyVisibility";
 
 export function MoneyVisibilityProvider({ children }: { children: ReactNode }) {
   const [show, setShow] = useState(true);
@@ -16,10 +10,4 @@ export function MoneyVisibilityProvider({ children }: { children: ReactNode }) {
       {children}
     </MoneyVisibility.Provider>
   );
-}
-
-export function useMoneyVisibility() {
-  const ctx = useContext(MoneyVisibility);
-  if (!ctx) throw new Error("useMoneyVisibility must be used inside Provider");
-  return ctx;
 }

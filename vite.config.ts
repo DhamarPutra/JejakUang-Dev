@@ -8,12 +8,18 @@ export default defineConfig({
     react(),
     VitePWA({ 
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+      includeAssets: ['favicon.ico', 'icons/*.png'],
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,ico,webmanifest}'],
+        navigateFallback: '/JejakUang/index.html',
+        cleanupOutdatedCaches: true,
+      },
       manifest: {
         name: 'JejakUang',
         short_name: 'JejakUang',
         description: 'Aplikasi pencatat keuangan pribadi offline-first',
-        theme_color: '#0f1115',
+        theme_color: '#ffffff',
+        background_color: '#f2f6fc',
         icons: [
           {
             src: 'icons/icon192.png',

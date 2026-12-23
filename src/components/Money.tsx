@@ -1,12 +1,12 @@
 import { idr } from "../utils/format";
-import { useMoneyVisibility } from "../components/MoneyVisibilityContext";
+import { useMoneyVisibility } from "./moneyVisibility";
 
-export default function Money({ value }: { value: number }) {
+export default function Money({ value, className = "" }: { value: number; className?: string }) {
   const { show } = useMoneyVisibility();
   const masked = "********";
 
   return (
-    <div style={{ fontSize: 22, fontWeight: 700 }}>
+    <div className={`amount ${className}`}>
       {show ? (
         idr.format(value)
       ) : (

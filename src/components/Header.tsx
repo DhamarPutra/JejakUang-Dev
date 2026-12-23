@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FaEyeSlash, FaEye, FaRegCommentDots, FaTimes, FaPaperPlane, FaExchangeAlt } from "react-icons/fa";
 import Swal from "sweetalert2";
 import ImportExportModal from "./ImportExportModal";
-import { useMoneyVisibility } from "./MoneyVisibilityContext";
+import { useMoneyVisibility } from "./moneyVisibility";
 import { sendFeedbackToTelegram } from "../utils/telegram";
 
 export default function Header() {
@@ -52,9 +52,9 @@ export default function Header() {
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "12px", // Lebih rounded
-    border: "1px solid rgba(255,255,255,0.1)", // Subtle border
-    background: "rgba(255,255,255,0.05)", // Glassy feel
-    color: "#fff",
+    border: "1px solid var(--border)",
+    background: "var(--card)",
+    color: "var(--text)",
     cursor: "pointer",
     transition: "all 0.2s ease",
     fontSize: "14px",
@@ -70,9 +70,8 @@ export default function Header() {
           justifyContent: "space-between",
           gap: 12,
           padding: "12px 16px",
-          borderBottom: "1px solid #222837",
-          background: "rgba(15, 17, 21, 0.95)", // Slightly transparent
-          backdropFilter: "blur(10px)",
+          borderBottom: "1px solid var(--border)",
+          background: "var(--card)",
           position: "sticky",
           top: 0,
           zIndex: 50,
@@ -89,7 +88,7 @@ export default function Header() {
               fontSize: 18,
               fontWeight: 700,
               margin: 0,
-              color: "#fff",
+              color: "var(--text)",
               letterSpacing: "-0.5px",
             }}
           >
@@ -103,10 +102,12 @@ export default function Header() {
                 type="button"
                 onClick={() => setShowImportExport(true)}
                 title="Impor / Ekspor Data"
+                aria-label="Impor / Ekspor Data"
+                aria-expanded={showImportExport}
                 style={{
                   ...iconButtonStyle,
-                  background: showImportExport ? "rgba(43, 110, 246, 0.2)" : iconButtonStyle.background,
-                  color: showImportExport ? "#5b9aff" : "#9aa4b2",
+                  background: showImportExport ? "var(--primary-tint)" : iconButtonStyle.background,
+                  color: showImportExport ? "var(--accent)" : "var(--muted)",
                 }}
             >
                 <FaExchangeAlt />
@@ -116,10 +117,12 @@ export default function Header() {
             <button
                 type="button"
                 onClick={() => setShowFeedback(true)}
+                aria-label="Kirim masukan"
+                aria-expanded={showFeedback}
                 style={{
                   ...iconButtonStyle,
-                  background: showFeedback ? "rgba(43, 110, 246, 0.2)" : iconButtonStyle.background,
-                  color: showFeedback ? "#5b9aff" : "#9aa4b2",
+                  background: showFeedback ? "var(--primary-tint)" : iconButtonStyle.background,
+                  color: showFeedback ? "var(--accent)" : "var(--muted)",
                 }}
             >
                 <FaRegCommentDots />
@@ -129,10 +132,11 @@ export default function Header() {
             <button
                 type="button"
                 onClick={toggle}
+                aria-label={show ? "Sembunyikan saldo" : "Tampilkan saldo"}
                 style={{
                     ...iconButtonStyle,
-                     color: show ? "#3ecf8e" : "#9aa4b2", // Green when visible, gray when hidden
-                     background: show ? "rgba(62, 207, 142, 0.1)" : iconButtonStyle.background,
+                     color: show ? "var(--accent)" : "var(--muted)",
+                     background: show ? "var(--primary-tint)" : iconButtonStyle.background,
                 }}
             >
                 {show ? <FaEye /> : <FaEyeSlash />}
@@ -174,6 +178,7 @@ export default function Header() {
                     <h3 style={{ margin: 0 }}>Kirim Masukan</h3>
                     <button 
                         onClick={() => setShowFeedback(false)}
+                        aria-label="Tutup masukan"
                         style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", fontSize: 16 }}
                     >
                         <FaTimes />
